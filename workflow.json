@@ -1,0 +1,79 @@
+{
+  "name": "Auto Bidding Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "hours", "hoursInterval": 2, "triggerAtHour": 9 }
+          ]
+        }
+      },
+      "id": "cron",
+      "name": "Schedule (every 2h, 9–18 Mon–Fri)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = new Date();\nconst day = d.getDay(); // 0=Sun\nconst hr = d.getHours();\nconst ok = day>=1 && day<=5 && hr>=9 && hr<18;\nreturn [{ json: { proceed: ok } }];"
+      },
+      "id": "guard",
+      "name": "Business Hours Guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [430, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            { "value1": "={{$json.proceed}}", "value2": true }
+          ]
+        }
+      },
+      "id": "if",
+      "name": "If Business Hours",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "command": "cd /opt/bot && python python/run.py --platform linkedin"
+      },
+      "id": "li",
+      "name": "Run LinkedIn Bot",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [900, 220]
+    },
+    {
+      "parameters": {
+        "command": "cd /opt/bot && python python/run.py --platform x"
+      },
+      "id": "x",
+      "name": "Run X Bot",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [900, 380]
+    }
+  ],
+  "connections": {
+    "Schedule (every 2h, 9–18 Mon–Fri)": {
+      "main": [[{ "node": "Business Hours Guard", "type": "main", "index": 0 }]]
+    },
+    "Business Hours Guard": {
+      "main": [[{ "node": "If Business Hours", "type": "main", "index": 0 }]]
+    },
+    "If Business Hours": {
+      "main": [
+        [
+          { "node": "Run LinkedIn Bot", "type": "main", "index": 0 },
+          { "node": "Run X Bot", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  }
+}
